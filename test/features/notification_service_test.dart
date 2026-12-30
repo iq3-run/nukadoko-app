@@ -7,43 +7,95 @@ import 'package:nukadoko/features/notifications/reminder_plan.dart';
 
 const _channel = MethodChannel('dexterous.com/flutter/local_notifications');
 
+// Far ahead: the plugin rejects dates in the past.
+final _now = DateTime.utc(2100, 1, 1, 10);
+
+Reminder _reminder(String key, int minutes) => Reminder(
+  key: key,
+  at: _now.add(Duration(minutes: minutes)),
+  title: key,
+  body: '',
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('replaceAll clears pending notifications, then schedules', () async {
+  late Map<int, Map<Object?, Object?>> pending;
+  late bool enabled;
+  late bool exactAllowed;
+  late NotificationService service;
+
+  setUp(() async {
+    pending = {};
+    enabled = true;
+    exactAllowed = true;
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     AndroidFlutterLocalNotificationsPlugin.registerWith();
-    final calls = <MethodCall>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_channel, (call) async {
-          calls.add(call);
-          return call.method == 'initialize' ? true : null;
+          switch (call.method) {
+            case 'initialize':
+              return true;
+            case 'areNotificationsEnabled':
+              return enabled;
+            case 'canScheduleExactNotifications':
+              return exactAllowed;
+            case 'pendingNotificationRequests':
+              return [
+                for (final MapEntry(:key, :value) in pending.entries)
+                  {'id': key, 'title': value['title']},
+              ];
+            case 'cancel':
+              pending.remove((call.arguments as Map)['id']);
+            case 'zonedSchedule':
+              final arguments = call.arguments as Map<Object?, Object?>;
+              pending[arguments['id']! as int] = arguments;
+          }
+          return null;
         });
-
-    final service = NotificationService(
+    service = NotificationService(
       FlutterLocalNotificationsPlugin(),
       localTimezoneIdentifier: () async => 'Asia/Tokyo',
     );
     await service.init();
-    calls.clear();
-    // Far ahead: the plugin rejects dates in the past.
-    final at = DateTime.utc(2100, 1, 1, 11);
-    await service.replaceAll([
-      Reminder(at: at, title: 'a', body: 'x'),
-      Reminder(at: at, title: 'b', body: 'y'),
-    ]);
+  });
 
-    expect(calls.map((c) => c.method), [
-      'cancelAllPendingNotifications',
-      'zonedSchedule',
-      'zonedSchedule',
-    ]);
-    final first = calls[1].arguments as Map;
-    final second = calls[2].arguments as Map;
-    expect(first['title'], 'a');
-    expect(first['timeZoneName'], 'Asia/Tokyo');
-    expect(first['scheduledDateTime'], '2100-01-01T20:00:00');
-    expect(first['id'], isNot(second['id']));
+  tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+  Set<Object?> titles() => {for (final p in pending.values) p['title']};
+  Object? modeOf(Map<Object?, Object?> arguments) =>
+      (arguments['platformSpecifics']! as Map)['scheduleMode'];
+
+  test('schedules in local time and drops what is no longer wanted', () async {
+    await service.replaceAll([_reminder('a', 60), _reminder('b', 90)], _now);
+    expect(titles(), {'a', 'b'});
+    expect(pending.values.first['timeZoneName'], 'Asia/Tokyo');
+    expect(pending.values.first['scheduledDateTime'], '2100-01-01T20:00:00');
+
+    await service.replaceAll([_reminder('b', 90), _reminder('c', 120)], _now);
+    expect(titles(), {'b', 'c'});
+  });
+
+  test('an undelivered late notification stays; none is added late', () async {
+    await service.replaceAll([_reminder('a', 60)], _now);
+    final later = _now.add(const Duration(minutes: 70));
+    await service.replaceAll([
+      _reminder('a', 60),
+      _reminder('missed', 65),
+    ], later);
+    expect(titles(), {'a'});
+  });
+
+  test('is exact when allowed, otherwise falls back', () async {
+    await service.replaceAll([_reminder('a', 60)], _now);
+    expect(modeOf(pending.values.single), 'exactAllowWhileIdle');
+
+    exactAllowed = false;
+    expect(await service.access(), NotificationAccess.delayed);
+    await service.replaceAll([_reminder('a', 60)], _now);
+    expect(modeOf(pending.values.single), 'inexactAllowWhileIdle');
+
+    enabled = false;
+    expect(await service.access(), NotificationAccess.blocked);
   });
 }

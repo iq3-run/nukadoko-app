@@ -28,6 +28,10 @@ final _sourcesProvider = Provider<_Sources?>((ref) {
   return (events: events, pickles: pickles, settings: settings);
 });
 
+final notificationAccessProvider = FutureProvider<NotificationAccess>(
+  (ref) => ref.watch(notificationServiceProvider).access(),
+);
+
 /// Mounted once at the app root; keeps the device's pending notifications in
 /// step with the records. Failures are logged only: the rest of the app works
 /// without notifications.
@@ -51,7 +55,12 @@ class _NotificationSchedulerState extends ConsumerState<NotificationScheduler> {
   void initState() {
     super.initState();
     // Extends the planning horizon and picks up a changed time zone.
-    _lifecycle = AppLifecycleListener(onResume: _requestSync);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        ref.invalidate(notificationAccessProvider);
+        _requestSync();
+      },
+    );
     unawaited(_bootstrap());
   }
 
@@ -69,6 +78,7 @@ class _NotificationSchedulerState extends ConsumerState<NotificationScheduler> {
       // Before the permission dialog, which can stay open indefinitely.
       _requestSync();
       await service.requestPermissions();
+      if (mounted) ref.invalidate(notificationAccessProvider);
     } on Object catch (e) {
       debugPrint('NotificationScheduler: failed to initialize: $e');
     }
@@ -88,6 +98,7 @@ class _NotificationSchedulerState extends ConsumerState<NotificationScheduler> {
         _dirty = false;
         final sources = ref.read(_sourcesProvider);
         if (sources == null) return;
+        final now = ref.read(clockProvider)();
         await ref
             .read(notificationServiceProvider)
             .replaceAll(
@@ -95,8 +106,9 @@ class _NotificationSchedulerState extends ConsumerState<NotificationScheduler> {
                 events: sources.events,
                 pickles: sources.pickles,
                 settings: sources.settings,
-                now: ref.read(clockProvider)(),
+                now: now,
               ),
+              now,
             );
       }
     } on Object catch (e) {

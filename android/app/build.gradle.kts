@@ -31,7 +31,21 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        // Shared so debug APKs from different machines install over each
+        // other. Never used for release (keystore/README.md).
+        create("shareddebug") {
+            storeFile = rootProject.file("../keystore/shared-debug.keystore")
+            storePassword = "android"
+            keyAlias = "shareddebug"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("shareddebug")
+        }
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.

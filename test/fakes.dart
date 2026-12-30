@@ -34,6 +34,14 @@ class FakeNotificationService extends NotificationService {
   new() : super(FlutterLocalNotificationsPlugin());
 
   List<Reminder> pending = const [];
+  NotificationAccess currentAccess = NotificationAccess.full;
+  int exactAlarmRequests = 0;
+
+  @override
+  Future<NotificationAccess> access() async => currentAccess;
+
+  @override
+  Future<void> requestExactAlarms() async => exactAlarmRequests++;
 
   @override
   Future<void> init() async {}
@@ -42,8 +50,11 @@ class FakeNotificationService extends NotificationService {
   Future<void> requestPermissions() async {}
 
   @override
-  Future<void> replaceAll(List<Reminder> reminders) async =>
-      pending = reminders;
+  Future<void> replaceAll(List<Reminder> reminders, DateTime now) async =>
+      pending = [
+        for (final r in reminders)
+          if (r.at.isAfter(now)) r,
+      ];
 }
 
 List<Override> testOverrides({

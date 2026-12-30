@@ -14,15 +14,26 @@ const _horizonDays = 30;
 
 @immutable
 class Reminder {
-  const new({required this.at, required this.title, required this.body});
+  const new({
+    required this.key,
+    required this.at,
+    required this.title,
+    required this.body,
+  });
+
+  /// Identifies the same reminder across plans.
+  final String key;
 
   final DateTime at;
   final String title;
   final String body;
 }
 
-/// All notifications to register, given that nothing else gets recorded from
-/// now on. Any new record replaces the whole plan.
+/// All notifications wanted, given that nothing else gets recorded from now
+/// on. Any new record replaces the whole plan.
+///
+/// Includes those of the last day that are still relevant: Android can
+/// deliver late, and such a notification must not be cancelled meanwhile.
 ///
 /// Bed care is merged into at most one notification a day. Stirring is what
 /// keeps a bed alive, so it repeats daily until recorded; the others notify
@@ -35,14 +46,16 @@ List<Reminder> planReminders({
 }) {
   if (!settings.notificationsEnabled) return const [];
 
+  final lateLimit = now.subtract(const Duration(days: 1));
   final dueDays = {
     for (final type in CareType.values)
       type: ?careDueDay(type, events, settings),
   };
   final reminders = <Reminder>[
     for (final pickle in pickles)
-      if (pickle.finishedAt == null && pickle.readyAt.isAfter(now))
+      if (pickle.finishedAt == null && pickle.readyAt.isAfter(lateLimit))
         Reminder(
+          key: 'pickle-${pickle.id}-${pickle.readyAt.millisecondsSinceEpoch}',
           at: pickle.readyAt,
           title: '${pickle.emoji} ${pickle.name}が食べごろです',
           body: '漬け始めてから目安の時間になりました。',
@@ -57,7 +70,6 @@ List<Reminder> planReminders({
       settings.reminderHour,
       settings.reminderMinute,
     );
-    if (!at.isAfter(now)) continue;
     final due = [
       for (final MapEntry(key: type, value: day) in dueDays.entries)
         if (!day.isAfter(at)) type,
@@ -69,6 +81,7 @@ List<Reminder> planReminders({
     if (!notifies) continue;
     reminders.add(
       Reminder(
+        key: 'care-${at.millisecondsSinceEpoch}',
         at: at,
         title: 'ぬか床のお手入れの時間です',
         body: due.map((type) => type.action).join('・'),

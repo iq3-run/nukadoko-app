@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.iq3run.nukadoko"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 needs 37; the Flutter default is still 36.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

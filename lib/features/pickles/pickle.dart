@@ -6,6 +6,9 @@ enum PickleStage { pickling, ready, over }
 const minPickleHours = 1;
 const int maxPickleHours = 24 * 30;
 
+/// Saved by the first version, but missing from the fonts of older devices.
+const _replacedEmoji = {'🫛': '🌿', '🪵': '🥢', '🫑': '🌶️'};
+
 @immutable
 class Pickle {
   const new({
@@ -21,7 +24,7 @@ class Pickle {
   factory fromJson(Map<String, dynamic> json) => Pickle(
     id: json['id'] as int,
     name: json['name'] as String,
-    emoji: json['emoji'] as String,
+    emoji: _replacedEmoji[json['emoji']] ?? json['emoji'] as String,
     startedAt: decodeInstant(json['startedAt']),
     targetHours: json['targetHours'] as int,
     limitHours: json['limitHours'] as int,

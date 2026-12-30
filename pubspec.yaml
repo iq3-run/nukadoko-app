@@ -1,7 +1,7 @@
 name: nukadoko
 description: "ぬか床の手入れと漬け込み中の食材を管理するアプリ"
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.1.1+2
 
 environment:
   sdk: ^3.14.4

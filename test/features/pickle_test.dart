@@ -35,6 +35,8 @@ void main() {
   test('guide data is consistent', () {
     expect(foods.map((f) => f.name).toSet(), hasLength(foods.length));
     for (final food in foods) {
+      // Newer emoji are missing from the fonts of older Android versions.
+      expect(food.emoji.runes.every((r) => r < 0x1FA70), isTrue);
       expect(food.months.every((m) => m >= 1 && m <= 12), isTrue);
       for (final location in BedLocation.values) {
         final hours = food.hoursFor(location);

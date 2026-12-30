@@ -69,7 +69,7 @@ const foods = <Food>[
   ),
   Food(
     name: 'ごぼう',
-    emoji: '🪵',
+    emoji: '🥢',
     months: {11, 12, 1},
     room: (min: 24, max: 48),
     fridge: (min: 48, max: 72),
@@ -101,7 +101,7 @@ const foods = <Food>[
   ),
   Food(
     name: 'オクラ',
-    emoji: '🫛',
+    emoji: '🌿',
     months: {6, 7, 8, 9},
     room: (min: 6, max: 12),
     fridge: (min: 18, max: 24),
@@ -117,7 +117,7 @@ const foods = <Food>[
   ),
   Food(
     name: 'パプリカ',
-    emoji: '🫑',
+    emoji: '🌶️',
     months: {6, 7, 8, 9},
     room: (min: 8, max: 16),
     fridge: (min: 24, max: 36),

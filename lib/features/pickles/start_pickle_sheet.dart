@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nukadoko/core/clock.dart';
 import 'package:nukadoko/core/format.dart';
+import 'package:nukadoko/core/repeating_icon_button.dart';
 import 'package:nukadoko/core/ui.dart';
 import 'package:nukadoko/core/when_tile.dart';
 import 'package:nukadoko/features/guide/food.dart';
@@ -123,9 +124,9 @@ class _StartPickleSheetState extends ConsumerState<StartPickleSheet> {
         Row(
           children: [
             const Expanded(child: Text('漬ける時間')),
-            IconButton.filledTonal(
-              tooltip: '短くする',
-              icon: const Icon(Icons.remove),
+            RepeatingIconButton(
+              label: '短くする',
+              icon: Icons.remove,
               onPressed: hours <= minPickleHours
                   ? null
                   : () => setState(
@@ -140,9 +141,9 @@ class _StartPickleSheetState extends ConsumerState<StartPickleSheet> {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
-            IconButton.filledTonal(
-              tooltip: '長くする',
-              icon: const Icon(Icons.add),
+            RepeatingIconButton(
+              label: '長くする',
+              icon: Icons.add,
               onPressed: hours >= maxPickleHours
                   ? null
                   : () => setState(

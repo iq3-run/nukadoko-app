@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nukadoko/app.dart';
+import 'package:nukadoko/features/notifications/notification_service.dart';
 
 import 'fakes.dart';
 
@@ -134,6 +135,67 @@ void main() {
     await tester.tap(find.text('食材ガイド'));
     await tester.pumpAndSettle();
     expect(find.text('冷蔵庫 18〜24時間'), findsWidgets);
+  });
+
+  testWidgets('holding + keeps adding hours until released', (tester) async {
+    installPreferences();
+    await pumpApp(tester);
+    await tester.tap(find.text('漬け込み'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('漬ける'));
+    await tester.pumpAndSettle();
+    expect(find.text('6時間'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.add).last);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('7時間'), findsOneWidget);
+
+    final hold = await tester.startGesture(
+      tester.getCenter(find.byIcon(Icons.add).last),
+    );
+    await tester.pump(const Duration(milliseconds: 510));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 120));
+    }
+    await hold.up();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('12時間'), findsOneWidget);
+  });
+
+  testWidgets('holding - stops at the minimum', (tester) async {
+    installPreferences();
+    await pumpApp(tester);
+    await tester.tap(find.text('漬け込み'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('漬ける'));
+    await tester.pumpAndSettle();
+    final hold = await tester.startGesture(
+      tester.getCenter(find.byIcon(Icons.remove)),
+    );
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 510));
+    }
+    await hold.up();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('1時間'), findsOneWidget);
+  });
+
+  testWidgets('offers exact alarms when notifications would be late', (
+    tester,
+  ) async {
+    installPreferences();
+    notifications.currentAccess = NotificationAccess.delayed;
+    await pumpApp(tester);
+    await tester.tap(find.text('許可する'));
+    await tester.pumpAndSettle();
+    expect(notifications.exactAlarmRequests, 1);
+
+    notifications.currentAccess = NotificationAccess.full;
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('許可する'), findsNothing);
   });
 
   testWidgets('a failed save is reported and nothing changes', (tester) async {

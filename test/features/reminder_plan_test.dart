@@ -24,6 +24,18 @@ List<Reminder> _plan({
   List<Pickle> pickles = const [],
   Settings settings = const Settings(),
   DateTime? now,
+}) => _planWithLate(
+  events: events,
+  pickles: pickles,
+  settings: settings,
+  now: now,
+).where((r) => r.at.isAfter(now ?? _now)).toList();
+
+List<Reminder> _planWithLate({
+  List<BedEvent> events = const [],
+  List<Pickle> pickles = const [],
+  Settings settings = const Settings(),
+  DateTime? now,
 }) => planReminders(
   events: events,
   pickles: pickles,
@@ -91,6 +103,28 @@ void main() {
       expect(plan[i].at.isBefore(plan[i - 1].at), isFalse);
     }
     expect(plan.first.at, _now.add(const Duration(hours: 1)));
+  });
+
+  test('keeps what may still be delivered late, until it is dealt with', () {
+    final now = _now.add(const Duration(hours: 7));
+    final late = _planWithLate(pickles: [_pickle(1)], now: now);
+    expect(late.single.at, _now.add(const Duration(hours: 6)));
+    expect(late.single.key, _plan(pickles: [_pickle(1)]).single.key);
+
+    expect(
+      _planWithLate(
+        pickles: [_pickle(1, finishedAt: now)],
+        now: now,
+      ),
+      isEmpty,
+    );
+    expect(
+      _planWithLate(
+        pickles: [_pickle(1)],
+        now: _now.add(const Duration(days: 2)),
+      ),
+      isEmpty,
+    );
   });
 
   test('nothing is planned when notifications are off', () {

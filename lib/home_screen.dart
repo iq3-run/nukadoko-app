@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nukadoko/core/ui.dart';
 import 'package:nukadoko/features/bed/bed_screen.dart';
 import 'package:nukadoko/features/guide/guide_screen.dart';
+import 'package:nukadoko/features/notifications/notification_access_card.dart';
 import 'package:nukadoko/features/pickles/pickles_screen.dart';
 import 'package:nukadoko/features/pickles/start_pickle_sheet.dart';
 import 'package:nukadoko/features/settings/settings_sheet.dart';
@@ -31,11 +32,20 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ],
     ),
-    body: switch (_tab) {
-      0 => const BedScreen(),
-      _picklesTab => const PicklesScreen(),
-      _ => GuideScreen(onStarted: () => setState(() => _tab = _picklesTab)),
-    },
+    body: Column(
+      children: [
+        const NotificationAccessCard(),
+        Expanded(
+          child: switch (_tab) {
+            0 => const BedScreen(),
+            _picklesTab => const PicklesScreen(),
+            _ => GuideScreen(
+              onStarted: () => setState(() => _tab = _picklesTab),
+            ),
+          },
+        ),
+      ],
+    ),
     floatingActionButton: _tab == _picklesTab
         ? FloatingActionButton.extended(
             icon: const Icon(Icons.add),

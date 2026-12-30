@@ -61,10 +61,8 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  # Manual only: macOS minutes count tenfold in a private repository.
   build-ios:
     name: Build iOS (no codesign)
-    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     needs: analyze-and-test
     steps:

@@ -40,7 +40,7 @@ flutter test
 ```
 
 `main` と `claude/**` へのpushおよびPRでCIが動き、デバッグ版APKがActionsの成果物に7日間残る。
-iOSビルドはmacOSランナーの消費が大きいため、Actionsから手動で実行する。
+iOSは署名なしでビルドできることだけを確認する。
 
 ## 構成
 
